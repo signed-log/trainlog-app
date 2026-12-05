@@ -16,7 +16,7 @@ dependencies:
   shared_preferences: ^2.0.15
   currency_picker: ^2.0.21
   flutter_map: ^8.4.0
-  csv: ^8.0.0
+  csv: ^5.0.2
   http: ^1.4.0
   fluttertoast: ^10.0.3
   sqflite: ^2.3.0

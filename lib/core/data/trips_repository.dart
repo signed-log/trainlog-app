@@ -1089,7 +1089,10 @@ class TripsRepository {
 
   static Future<List<Trips>> parseCsv(String csvContent) async {
     debugPrint('🧪 Inside isolate: parsing CSV...');
-    final rows = const CsvDecoder(dynamicTyping: false).convert(csvContent);
+    final rows = const CsvToListConverter(
+      eol: '\n',
+      shouldParseNumbers: false,
+    ).convert(csvContent);
     debugPrint('📊 Parsed ${rows.length} rows');
 
     final header = rows.first.map((e) => e.toString().trim()).toList();
