@@ -89,7 +89,6 @@ class GeoPermissionService {
           timeLimit: const Duration(seconds: 3),
         ),
       );
-      debugPrint('📍 Got position (${pos.latitude}, ${pos.longitude})');
       return LatLng(pos.latitude, pos.longitude);
     } catch (e) {
       debugPrint('📍 getCurrentPosition failed ($e) — falling back to last known');
