@@ -11,6 +11,7 @@ import 'package:trainlog_app/core/data/models/polyline_filter_state.dart';
 import 'package:trainlog_app/core/data/models/trips.dart';
 import 'package:trainlog_app/core/providers/trainlog_provider.dart';
 import 'package:trainlog_app/core/providers/trips_provider.dart';
+import 'package:trainlog_app/core/services/debug_log_service.dart';
 import 'package:trainlog_app/core/services/geo_permission_service.dart';
 import 'package:trainlog_app/utils/map_color_palette.dart';
 
@@ -38,6 +39,7 @@ class SettingsProvider with ChangeNotifier {
   bool _mapDisplayUserLocationMarker = true;
   bool _mapDisplayTripDirection = false;
   bool _hideWarningMessage = false;
+  bool _debugLogEnabled = false;
   String _currency = "EUR";
   int _sprRadius = 500;
   LandingPage _landingPage = LandingPage.map;
@@ -88,6 +90,7 @@ class SettingsProvider with ChangeNotifier {
   bool get mapDisplayUserLocationMarker => _mapDisplayUserLocationMarker;
   bool get mapDisplayTripDirection => _mapDisplayTripDirection;
   bool get hideWarningMessage => _hideWarningMessage;
+  bool get debugLogEnabled => _debugLogEnabled;
   String get currency => _currency;
   int get sprRadius => _sprRadius;
   LandingPage get landingPage => _landingPage;
@@ -155,6 +158,7 @@ class SettingsProvider with ChangeNotifier {
       _loadMapDisplayUserLocationMarker,
       _loadMapDisplayTripDirection,
       _loadHideWarningMessage,
+      _loadDebugLogEnabled,
       _loadCurrency,
       _loadSprRadius,
       _loadLandingPage,
@@ -393,6 +397,29 @@ class SettingsProvider with ChangeNotifier {
     _hideWarningMessage = hide;
     final prefs = await SharedPreferences.getInstance();
     await prefs.setBool('hide_warning_message', hide);
+    notifyListeners();
+  }
+
+  // ------------------------------------------------------------------------------
+
+  void _loadDebugLogEnabled(SharedPreferences prefs) {
+    final enabled = prefs.getBool('debug_log_enabled');
+    _debugLogEnabled = enabled ?? false;
+    if (_debugLogEnabled) {
+      DebugLogService.instance.enable();
+    }
+  }
+
+  void setDebugLogEnabled(bool enabled) async {
+    if (_debugLogEnabled == enabled) return;
+    _debugLogEnabled = enabled;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool('debug_log_enabled', enabled);
+    if (enabled) {
+      await DebugLogService.instance.enable();
+    } else {
+      await DebugLogService.instance.disable();
+    }
     notifyListeners();
   }
 
