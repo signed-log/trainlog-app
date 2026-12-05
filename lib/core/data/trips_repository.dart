@@ -51,6 +51,90 @@ LinkedHashMap<K, V> _sortedBySumDesc<K, V>(
   return LinkedHashMap.fromEntries(entries);
 }
 
+/// Aggregates the per-list summaries the UI needs (vehicle types, years,
+/// operators, country codes) from a single dump of the relevant columns.
+///
+/// Runs on a background isolate (see [TripsRepository.fetchAllDerivedLists])
+/// because scanning every trip row — splitting operators, decoding the
+/// countries JSON, parsing dates — is the heaviest main-thread work at
+/// startup; off the UI isolate the app stays responsive while it runs.
+///
+/// Only isolate-safe types are produced: no [Color], no mutable app state.
+typedef DerivedLists = ({
+  List<VehicleType> types,
+  List<int> years,
+  List<String> operators,
+  List<String> countryCodes,
+});
+
+DerivedLists _deriveAllListsFromRows(List<Map<String, Object?>> rows) {
+  final types = <VehicleType>{};
+  final yearSet = <int>{};
+  final opSet = <String>{};
+  final countrySet = <String>{};
+
+  for (final row in rows) {
+    final type = row['type']?.toString();
+    if (type != null && type.isNotEmpty) {
+      final v = VehicleType.fromString(type);
+      if (v != VehicleType.unknown) types.add(v);
+    }
+
+    final start = row['start_datetime']?.toString();
+    if (start != null && start.isNotEmpty) {
+      final year = DateTime.tryParse(start)?.year;
+      if (year != null) yearSet.add(year);
+    }
+
+    final rawOp = row['operator']?.toString();
+    if (rawOp != null && rawOp.trim().isNotEmpty) {
+      for (final op in rawOp._splitOperatorsDecoded()) opSet.add(op);
+    }
+
+    final rawCountries = row['countries']?.toString();
+    if (rawCountries != null && rawCountries.isNotEmpty) {
+      String decoded;
+      try {
+        decoded = Uri.decodeComponent(rawCountries);
+      } catch (_) {
+        decoded = rawCountries;
+      }
+      try {
+        final json = jsonDecode(decoded);
+        if (json is Map) countrySet.addAll(json.keys.cast<String>());
+      } catch (_) {
+        debugPrint('⚠️ Failed to decode country JSON: $decoded');
+      }
+    }
+  }
+
+  final sortedTypes = types.toList()
+    ..sort((a, b) => a.index.compareTo(b.index));
+
+  final years = (yearSet
+        ..remove(unknownPast.year)
+        ..remove(unknownFuture.year))
+      .toList()
+    ..sort();
+
+  final operators = opSet.toList()
+    ..sort(
+      (a, b) => removeDiacritics(
+        a,
+      ).toLowerCase().compareTo(removeDiacritics(b).toLowerCase()),
+    );
+
+  final countryCodes = countrySet.toList()
+    ..sort((a, b) => a.toLowerCase().compareTo(b.toLowerCase()));
+
+  return (
+    types: sortedTypes,
+    years: years,
+    operators: operators,
+    countryCodes: countryCodes,
+  );
+}
+
 // CLASS -----------------------------------------------------------------------
 class TripsRepository {
   final Database _db;
@@ -498,6 +582,17 @@ class TripsRepository {
     final sorted = countryCodes.toList()
       ..sort((a, b) => a.toLowerCase().compareTo(b.toLowerCase()));
     return sorted;
+  }
+
+  /// Fetches the columns needed for the derived per-trip lists (types, years,
+  /// operators, country codes) and aggregates them on a background isolate, so
+  /// the heavy per-row scan never blocks the UI thread at startup.
+  Future<DerivedLists> fetchAllDerivedLists() async {
+    final maps = await _db.query(
+      TripsTable.tableName,
+      columns: ['type', 'start_datetime', 'operator', 'countries'],
+    );
+    return compute(_deriveAllListsFromRows, maps);
   }
 
   Future<Map<String, String>> fetchMapOfCountries(

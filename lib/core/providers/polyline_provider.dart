@@ -50,6 +50,7 @@ class PolylineProvider extends ChangeNotifier {
 
   int _renderRevision = 0;
   int _lastTripsPolylineRevision = -1;
+  bool _firstLoadStarted = false;
   int _loadToken = 0;
 
   Timer? _futureFlipTimer;
@@ -398,7 +399,10 @@ class PolylineProvider extends ChangeNotifier {
     final trips = _trips;
     if (trips == null) return;
 
-    if (trips.isLoading || trips.repository == null) {
+    // Wait for the repository: the trips provider exposes it as soon as it is
+    // open (and complete), so the first polyline load can start in parallel
+    // with the rest of the trips load, without the user having to open the map.
+    if (trips.repository == null) {
       // Trips finished loading but failed (no repository) – nothing to show.
       if (!trips.isLoading && _isLoading) {
         _isLoading = false;
@@ -409,14 +413,16 @@ class PolylineProvider extends ChangeNotifier {
 
     final newRevision = trips.polylineRevision;
 
-    // First load
+    // First load (started once, guarded so the trips provider's finishing
+    // notify cannot kick off a duplicate load).
     if (_polylines.isEmpty) {
-      final ignoreCache =
-          (_lastTripsPolylineRevision != -1 &&
-          newRevision != _lastTripsPolylineRevision);
-
-      unawaited(reload(ignoreCache: ignoreCache));
-      _lastTripsPolylineRevision = newRevision;
+      if (!_firstLoadStarted) {
+        _firstLoadStarted = true;
+        final ignoreCache =
+            (_lastTripsPolylineRevision != -1 &&
+            newRevision != _lastTripsPolylineRevision);
+        unawaited(_loadFirstPolylines(ignoreCache: ignoreCache));
+      }
       return;
     }
 
@@ -425,6 +431,16 @@ class PolylineProvider extends ChangeNotifier {
       _lastTripsPolylineRevision = newRevision;
       unawaited(reload(ignoreCache: true));
     }
+  }
+
+  /// Runs the initial polyline load, then records the trips revision it now
+  /// matches. The repository already carried the complete path data when the
+  /// load started, so the trips provider's finishing notify (which bumps the
+  /// revision) must not re-trigger a duplicate reload of the same data.
+  Future<void> _loadFirstPolylines({required bool ignoreCache}) async {
+    await reload(ignoreCache: ignoreCache);
+    final t = _trips;
+    if (t != null) _lastTripsPolylineRevision = t.polylineRevision;
   }
 
   /// Rebuild the full source polyline list.

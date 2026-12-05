@@ -180,6 +180,11 @@ class _MapPageState extends State<MapPage>
     super.build(context);
     final appLocalizations = AppLocalizations.of(context)!;
     final isLoading = context.select((PolylineProvider p) => p.isLoading);
+    // Only cue the very first load: once paths are on the map, a reload
+    // (e.g. after resuming from the background) keeps the existing paths
+    // visible and must not flash the loading pill again.
+    final hasPolylines = context
+        .select((PolylineProvider p) => p.polylines.isNotEmpty);
 
     // No "New trip" button while the paths load.
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -207,7 +212,7 @@ class _MapPageState extends State<MapPage>
               cupertino: (_) => MapCupertinoView(actions: actions),
             ),
           ),
-          if (isLoading)
+          if (isLoading && !hasPolylines)
             Positioned(
               top: MediaQuery.of(context).padding.top + 12,
               left: 0,
