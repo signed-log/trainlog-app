@@ -43,6 +43,7 @@ class DeviceMapLocationSource implements MapLocationSource {
     // Poll single fixes instead on Windows.
     if (!kIsWeb && Platform.isWindows) return _pollOnWindows();
 
+    debugPrint('📍 Starting position stream (distance filter 10m)');
     return Geolocator.getPositionStream(
       locationSettings: platformLocationSettings().copyWith(distanceFilter: 10),
     ).map((pos) => LatLng(pos.latitude, pos.longitude));

@@ -222,6 +222,7 @@ class TripsProvider extends ChangeNotifier {
       notifyListeners();
     }
     if (locale != null) _locale = locale;
+    debugPrint('🚀 TripsProvider: sync start (hardRefresh=$hardRefresh, silent=$silentSync)');
 
     DateTime? lastRefresh = hardRefresh ? null : _settings!.lastFetchingTrips;
     if(lastRefresh == forceRefreshDate.toUtc()) lastRefresh = null; // treat forceRefreshDate as hard refresh
@@ -310,6 +311,7 @@ class TripsProvider extends ChangeNotifier {
     } catch (e, stack) {
       debugPrint("🛑 loadTrips failed: $e");
       debugPrintStack(stackTrace: stack);
+      debugPrint('🚀 TripsProvider: sync failed → ${_syncFailure(e).name}');
       // A failed full refresh (first load, schema update) leaves no
       // repository: show what the local database has rather than nothing.
       if (_repository == null) await _loadLocalDbAfterFailedSync();
@@ -358,6 +360,7 @@ class TripsProvider extends ChangeNotifier {
 
   Future<void> insertTrip(Trips trip, {bool setLoading = false}) async {
     if(_repository == null) return;
+    debugPrint('➕ TripsProvider: inserting trip ${trip.uid}');
     await _repository!.insertTrip(trip);
     await _refreshDerivedLists();
 
@@ -386,6 +389,7 @@ class TripsProvider extends ChangeNotifier {
 
   Future<void> deleteTrip(int tripId) async {
     if(_repository == null) return;
+    debugPrint('🗑️ TripsProvider: deleting trip $tripId');
     await _repository!.deleteTripById(tripId.toString());
     await _refreshDerivedLists();
 

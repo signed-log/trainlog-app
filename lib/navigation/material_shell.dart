@@ -1,4 +1,5 @@
 // material_shell.dart
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
@@ -138,6 +139,7 @@ class _MaterialShellState extends State<MaterialShell> {
             : 0;
     _previousBottomIndex = _selectedIndex;
     _pageController = PageController(initialPage: _selectedIndex);
+    debugPrint('🏢 MaterialShell: initState, landing index=$_selectedIndex');
 
     _pages = [
       AppPage(
@@ -255,6 +257,7 @@ class _MaterialShellState extends State<MaterialShell> {
   }
 
   void _onItemTapped(int index) {
+    debugPrint('🏢 MaterialShell: tab tapped → $index (page ${_pages[index].id})');
     if (index < 4) _previousBottomIndex = index;
 
     setState(() => _selectedIndex = index);
@@ -299,6 +302,7 @@ class _MaterialShellState extends State<MaterialShell> {
   }
 
   void _openFullScreenMenu(BuildContext context) {
+    debugPrint('🏢 MaterialShell: opening full-screen menu');
     Navigator.of(context).push(
       PageRouteBuilder(
         opaque: true,

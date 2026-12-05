@@ -38,6 +38,7 @@ class _FallbackCountryLocalizationsDelegate
 class CrashlyticsNavigationObserver extends NavigatorObserver {
   @override
   void didPush(Route route, Route? previousRoute) {
+    debugPrint('➡️ Navigated to ${route.settings.name}');
     FirebaseCrashlytics.instance.log(
       'Navigated to ${route.settings.name}',
     );
@@ -45,6 +46,7 @@ class CrashlyticsNavigationObserver extends NavigatorObserver {
 
   @override
   void didPop(Route route, Route? previousRoute) {
+    debugPrint('⬅️ Popped ${route.settings.name}');
     FirebaseCrashlytics.instance.log(
       'Popped ${route.settings.name}',
     );
@@ -64,6 +66,7 @@ class AppRoot extends StatelessWidget {
     return Consumer<SettingsProvider>(
       builder: (_, settings, __) {
         final design = AppPlatform.design;
+        debugPrint('🛠️ AppRoot: building app (design=$design, locale=${settings.locale})');
         return AppDesign(
           language: design,
           child: switch (design) {

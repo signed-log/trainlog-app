@@ -984,6 +984,7 @@ class TripsRepository {
       );
     }
     await batch.commit(noResult: true);
+    debugPrint('🗄️ Inserted ${trips.length} trip(s) into DB');
   }
 
   /// Merges incremental trip updates from `getTripsPaths`.
@@ -1022,6 +1023,7 @@ class TripsRepository {
         );
       }
     }
+    debugPrint('🗄️ Merged ${updates.length} incremental trip update(s)');
   }
 
   /// Maps the payload's raw keys to the DB columns to overwrite. The `uid`
@@ -1078,6 +1080,7 @@ class TripsRepository {
 
   Future<void> clearAllTrips() async {
     await _db.delete(TripsTable.tableName);
+    debugPrint('🗄️ Cleared all trips from DB');
   }
 
   Future<void> deleteTripById(String uid) async {

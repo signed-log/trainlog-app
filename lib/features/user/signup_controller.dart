@@ -64,6 +64,7 @@ class SignupController extends ChangeNotifier {
     _notify();
 
     var ok = false;
+    debugPrint('🔒 SignupController: submitting for $username');
     try {
       var res = await _attempt(email, username, password);
       // A refused captcha is usually an expired or already used challenge:

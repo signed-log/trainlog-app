@@ -100,6 +100,7 @@ class PreRecordProvider with ChangeNotifier {
 
   Future<void> loadRecords() async {
     _records = await _service.loadAll();
+    debugPrint('🎙️ PreRecord: loaded ${_records.length} record(s)');
     final ids = {for (final r in _records) r.id};
     _selectedIds.removeWhere((id) => !ids.contains(id));
     _sortRecords();
@@ -365,6 +366,7 @@ class PreRecordProvider with ChangeNotifier {
     required StationPicker pickStation,
   }) async {
     final id = DateTime.now().millisecondsSinceEpoch;
+    debugPrint('🎙️ PreRecord: recordNewLog start (id=$id)');
 
     try {
       // Show the pending tile immediately.
@@ -433,6 +435,7 @@ class PreRecordProvider with ChangeNotifier {
         ),
       );
       await _service.saveAll(_records);
+      debugPrint('🎙️ PreRecord: recorded $name ($type)');
       return RecordOutcome.success;
     } catch (e) {
       debugPrint('🛑 recordNewLog failed: $e');

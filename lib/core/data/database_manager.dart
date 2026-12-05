@@ -16,6 +16,7 @@ class DatabaseManager {
   static Future<Database> get database async {
     if (_db != null) return _db!;
 
+    debugPrint('🗄️ Opening trainlog database…');
     // Desktop: use sqflite_common_ffi
     if (Platform.isWindows || Platform.isLinux || Platform.isMacOS) {
       sqfliteFfiInit();
@@ -30,6 +31,7 @@ class DatabaseManager {
         ),
       );
       await _runMigrations(_db!);
+      debugPrint('🗄️ Database ready (desktop, path=$path)');
       return _db!;
     }
 
@@ -44,6 +46,7 @@ class DatabaseManager {
     );
 
     await _runMigrations(_db!);
+    debugPrint('🗄️ Database ready (mobile, path=$path)');
     return _db!;
   }
 

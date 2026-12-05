@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:provider/provider.dart';
 
@@ -40,6 +41,7 @@ class _HomeGateState extends State<HomeGate> {
   @override
   void initState() {
     super.initState();
+    debugPrint('🏠 HomeGate: initState — scheduling changelog check');
     // Deferred to after the first frame so a Navigator and the localizations
     // are available when the changelog dialogue needs to be shown.
     WidgetsBinding.instance.addPostFrameCallback((_) => _checkChangelog());
@@ -59,6 +61,7 @@ class _HomeGateState extends State<HomeGate> {
       settings: settings,
       os: AppPlatform.isApple ? ChangelogOs.ios : ChangelogOs.android,
     );
+    debugPrint('🏠 HomeGate: changelog has ${entriesToShow.length} unseen entrie(s)');
     if (entriesToShow.isEmpty || !mounted) return;
 
     await ChangelogDialog.show(
@@ -77,6 +80,7 @@ class _HomeGateState extends State<HomeGate> {
         }
 
         final signedIn = auth.isAuthenticated;
+        debugPrint('🏠 HomeGate: build (signedIn=$signedIn, restoring=${auth.isRestoringSession})');
 
         // Warm the flag cache in the background once signed in, so opening the
         // Ranking → Railway Coverage page doesn't wait on flag downloads. The

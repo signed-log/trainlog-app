@@ -118,6 +118,7 @@ class TrainlogProvider extends ChangeNotifier {
     // Requests made while logged out (e.g. from the login page) aren't a
     // session expiry.
     if (!_isAuthenticated) return;
+    debugPrint('🛑 Trainlog: session expired (background=$background)');
     _sessionUnverified = false;
     if (!_sessionExpired) {
       _sessionExpired = true;
@@ -193,11 +194,13 @@ class TrainlogProvider extends ChangeNotifier {
     _loading = true;
     _error = null;
     notifyListeners();
+    debugPrint('🔒 Trainlog: login attempt for $username');
 
     try {
       final res = await _auth.login(username: username, password: password);
       _session = res;
       _isAuthenticated = res.success;
+      debugPrint('🔒 Trainlog: login result ${res.success ? 'authenticated' : res.failureReason}');
       if (res.success) {
         _sessionExpired = false;
         _sessionUnverified = false;
@@ -228,6 +231,7 @@ class TrainlogProvider extends ChangeNotifier {
     _loading = true;
     _error = null;
     notifyListeners();
+    debugPrint('🔓 Trainlog: logout for $_username');
     try {
       await _auth.clearSession();
       settings.clearUsername();
@@ -291,6 +295,7 @@ class TrainlogProvider extends ChangeNotifier {
   Future<bool> setInstanceUrl(String url) async {
     if(isAuthenticated) return false;
     if(url == instanceUrl) return true; // no change
+    debugPrint('🔧 Trainlog: switching instance → $url');
     _client = await TrainlogHttpClient.persistent(baseUrl: url);
     _buildApis();
     notifyListeners();
@@ -342,6 +347,8 @@ class TrainlogProvider extends ChangeNotifier {
       _isAuthenticated = serverSaysSignedIn == true || savedUsername != null;
       _sessionExpired = serverSaysSignedIn == false && _isAuthenticated;
       _sessionUnverified = serverSaysSignedIn == null && _isAuthenticated;
+      debugPrint('🔒 Session restore: serverSignedIn=$serverSaysSignedIn, savedUser=$savedUsername → '
+          'authenticated=$_isAuthenticated, expired=$_sessionExpired, unverified=$_sessionUnverified');
 
       if (_isAuthenticated) {
         // 1) Load last known username (saved at login)
@@ -378,6 +385,7 @@ class TrainlogProvider extends ChangeNotifier {
   Future<bool> revalidateSession() async {
     if (!_sessionUnverified || _revalidating) return false;
     _revalidating = true;
+    debugPrint('🔒 Revalidating unverified session on foreground');
     try {
       final ok = await _auth
           .checkAuthenticated()
@@ -410,6 +418,7 @@ class TrainlogProvider extends ChangeNotifier {
     try {
       final res = await _auth.login(username: username, password: password);
       if (!res.success) return ReLoginFailure.credentials;
+      debugPrint('🔒 reLogin: success');
       _session = res;
       _sessionExpired = false;
       _sessionUnverified = false;
@@ -787,6 +796,7 @@ class TrainlogProvider extends ChangeNotifier {
       password: password,
       confirmUsername: confirmUsername,
     );
+    debugPrint('🗑️ deleteAccount result: $result');
     if (result == DeleteAccountResult.deleted) {
       await logout(settings, trips);
     }

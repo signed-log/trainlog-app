@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -58,9 +59,11 @@ class _SessionExpiryHostState extends State<SessionExpiryHost>
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
+    debugPrint('🔄 Lifecycle: $state');
     if (state != AppLifecycleState.resumed) return;
     final trips = context.read<TripsProvider>();
     context.read<TrainlogProvider>().revalidateSession().then((confirmed) {
+      debugPrint('🔒 Session revalidate on resume → confirmed=$confirmed');
       if (confirmed) trips.syncInBackground();
     });
   }

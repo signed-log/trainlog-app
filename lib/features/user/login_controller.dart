@@ -38,6 +38,7 @@ class LoginController extends ChangeNotifier {
     notifyListeners();
 
     var success = false;
+    debugPrint('🔒 LoginController: submitting for $username');
     try {
       success = await auth.login(
         username: username,
@@ -51,6 +52,7 @@ class LoginController extends ChangeNotifier {
     if (!success) {
       _failed = true;
       _errorDetail = auth.error;
+      debugPrint('🛑 LoginController: failed — ${auth.error}');
     }
     _loggingIn = false;
     if (!_disposed) notifyListeners();

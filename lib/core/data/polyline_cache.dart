@@ -22,9 +22,11 @@ class PolylineCache {
     if (!await cacheFile.exists()) return null;
 
     final cachedJson = await cacheFile.readAsString();
-    return (json.decode(cachedJson) as List<dynamic>)
+    final list = (json.decode(cachedJson) as List<dynamic>)
         .map((e) => PolylineEntry.fromJson(e as Map<String, dynamic>))
         .toList();
+    debugPrint('💾 Polyline cache read: ${list.length} entrie(s)');
+    return list;
   }
 
   /// Encodes and writes [list] to the cache file. Failures are logged and

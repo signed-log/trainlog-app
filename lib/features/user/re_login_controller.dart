@@ -28,6 +28,7 @@ class ReLoginController extends ChangeNotifier {
     _failure = null;
     notifyListeners();
     final failure = await auth.reLogin(password);
+    debugPrint('🔒 ReLogin: result=${failure ?? 'success'}');
     _busy = false;
     _failure = failure;
     if (!_disposed) notifyListeners();

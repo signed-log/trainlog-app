@@ -89,6 +89,7 @@ class _TrainlogRouterPageState extends State<TrainlogRouterPage> {
     _cookieWebUri = WebUri(
       '${_uri!.scheme}://${_uri!.host}${_uri!.hasPort ? ':${_uri!.port}' : ''}',
     );
+    debugPrint('🗺️ Router page: uri=$_uri');
 
     _injectCookies();
     // Opening the router is an action needing the session.
@@ -125,6 +126,7 @@ class _TrainlogRouterPageState extends State<TrainlogRouterPage> {
     try {
       final generation = provider.sessionGeneration;
       final cookies = await provider.getCookiesForWebView();
+      debugPrint('🗺️ Router page: injecting ${cookies.length} cookie(s) for WebView');
       if (!mounted) return;
 
       final cookieManager = CookieManager.instance();
@@ -228,6 +230,7 @@ class _TrainlogRouterPageState extends State<TrainlogRouterPage> {
       ),
       onConsoleMessage: (_, msg) => debugPrint('🗺️ JS: ${msg.message}'),
       onLoadStart: (_, __) {
+        debugPrint('🗺️ Router page: load start');
         _setLoading(true);
         _setRoutingError(false);
       },
@@ -270,6 +273,7 @@ class _TrainlogRouterPageState extends State<TrainlogRouterPage> {
                 );
 
               case 'saveError':
+                debugPrint('🛑 Router save error: ${payload['message']}');
                 widget.controller.onSaveTripDone(false, payload['message']);
             }
 
@@ -279,11 +283,18 @@ class _TrainlogRouterPageState extends State<TrainlogRouterPage> {
       },
       onLoadStop: (controller, loadedUrl) async {
         if (!mounted) return;
+        debugPrint('🗺️ Router page: load stop → ${loadedUrl?.path}');
         if (loadedUrl?.path == '/login') provider.reportSessionExpired();
         widget.controller.markReady();
       },
-      onReceivedError: (_, __, ___) => _setLoading(false),
-      onReceivedHttpError: (_, __, ___) => _setLoading(false),
+      onReceivedError: (_, __, ___) {
+        debugPrint('🛑 Router page: received error');
+        _setLoading(false);
+      },
+      onReceivedHttpError: (_, __, ___) {
+        debugPrint('🛑 Router page: received HTTP error');
+        _setLoading(false);
+      },
       shouldOverrideUrlLoading: (_, action) async {
         if (!mounted) return NavigationActionPolicy.CANCEL;
         final uri = action.request.url;

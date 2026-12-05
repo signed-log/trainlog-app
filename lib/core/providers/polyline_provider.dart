@@ -483,6 +483,7 @@ class PolylineProvider extends ChangeNotifier {
       final palette = MapColorPaletteHelper.getPalette(
         settings.mapColorPalette,
       );
+      debugPrint('🗺️ PolylineProvider: reload (ignoreCache=$ignoreCache)');
 
       // -----------------------------------------------------------------------
       // 1) Try file cache first
@@ -519,6 +520,7 @@ class PolylineProvider extends ChangeNotifier {
       final decoded = await PolylineLoader.loadFromDb(repo, palette);
 
       if (myToken != _loadToken) return;
+      debugPrint('🗺️ PolylineProvider: DB loaded ${decoded.length} raw entries');
 
       final styled = PolylineStyling.restyleAll(decoded, palette, _nowUtc);
       _polylines = styled;

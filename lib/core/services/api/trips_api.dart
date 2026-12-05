@@ -138,6 +138,7 @@ class TripsApi {
 
   Future<String> fetchAllTripsData(String username) async {
     final path = '/u/$username/export';
+    debugPrint('🚀 TripsApi: fetching full export for $username');
     try {
       final res = await _client.safeGet<String>(
         path,
@@ -299,6 +300,7 @@ class TripsApi {
 
     final code = r.statusCode ?? 0;
     final ok = code >= 200 && code < 300;
+    debugPrint('🗑️ deleteTrips($tripIds) → $code (ok=$ok)');
 
     if (!ok) {
       debugPrint('deleteTrips failed: $code ${r.statusMessage}');
@@ -622,6 +624,7 @@ class TripsApi {
     }
 
     final path = '/u/$username/toType/${newType.name}/${tripIds.join(',')}';
+    debugPrint('🔁 changeTripType: ${tripIds.length} trip(s) → $newType');
     final res = await _client.safeGet<Map<String, dynamic>>(path);
     final data = res.data;
     if (data == null) throw Exception('No data in response');
