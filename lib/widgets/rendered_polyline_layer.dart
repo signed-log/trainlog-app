@@ -67,7 +67,7 @@ class _RenderedPolylineLayerState extends State<RenderedPolylineLayer> {
             child: PolylineLayer<int>(
               hitNotifier: _hitNotifier,
               polylines: data.polylines,
-              simplificationTolerance: 0.25,
+              simplificationTolerance: 0.2,
               cullingMargin: 10,
             ),
           ),
