@@ -13,6 +13,7 @@ import 'package:trainlog_app/core/providers/settings_provider.dart';
 import 'package:trainlog_app/core/providers/trips_provider.dart';
 import 'package:trainlog_app/core/services/api/api_import.dart';
 import 'package:trainlog_app/utils/cached_data_utils.dart';
+import 'package:trainlog_app/utils/debug_log.dart';
 import 'package:trainlog_app/utils/text_utils.dart';
 import 'package:altcha_lib/altcha_lib.dart' show Challenge;
 import 'package:latlong2/latlong.dart';
@@ -118,7 +119,7 @@ class TrainlogProvider extends ChangeNotifier {
     // Requests made while logged out (e.g. from the login page) aren't a
     // session expiry.
     if (!_isAuthenticated) return;
-    debugPrint('🛑 Trainlog: session expired (background=$background)');
+    debugLog('Trainlog: session expired (background=$background)', level: LogLevel.error);
     _sessionUnverified = false;
     if (!_sessionExpired) {
       _sessionExpired = true;
@@ -194,13 +195,13 @@ class TrainlogProvider extends ChangeNotifier {
     _loading = true;
     _error = null;
     notifyListeners();
-    debugPrint('🔒 Trainlog: login attempt for $username');
+    debugLog('Trainlog: login attempt for $username');
 
     try {
       final res = await _auth.login(username: username, password: password);
       _session = res;
       _isAuthenticated = res.success;
-      debugPrint('🔒 Trainlog: login result ${res.success ? 'authenticated' : res.failureReason}');
+      debugLog('Trainlog: login result ${res.success ? 'authenticated' : res.failureReason}');
       if (res.success) {
         _sessionExpired = false;
         _sessionUnverified = false;
@@ -231,7 +232,7 @@ class TrainlogProvider extends ChangeNotifier {
     _loading = true;
     _error = null;
     notifyListeners();
-    debugPrint('🔓 Trainlog: logout for $_username');
+    debugLog('Trainlog: logout for $_username');
     try {
       await _auth.clearSession();
       settings.clearUsername();
@@ -295,7 +296,7 @@ class TrainlogProvider extends ChangeNotifier {
   Future<bool> setInstanceUrl(String url) async {
     if(isAuthenticated) return false;
     if(url == instanceUrl) return true; // no change
-    debugPrint('🔧 Trainlog: switching instance → $url');
+    debugLog('Trainlog: switching instance → $url');
     _client = await TrainlogHttpClient.persistent(baseUrl: url);
     _buildApis();
     notifyListeners();
@@ -338,7 +339,7 @@ class TrainlogProvider extends ChangeNotifier {
             .timeout(_sessionCheckOverallTimeout);
       } catch (e) {
         if (savedUsername != null) {
-          debugPrint('⚠️ Session check failed, keeping saved session: $e');
+          debugLog('Session check failed, keeping saved session: $e', level: LogLevel.warning);
         } else {
           _error = 'Session check failed: $e';
         }
@@ -347,7 +348,7 @@ class TrainlogProvider extends ChangeNotifier {
       _isAuthenticated = serverSaysSignedIn == true || savedUsername != null;
       _sessionExpired = serverSaysSignedIn == false && _isAuthenticated;
       _sessionUnverified = serverSaysSignedIn == null && _isAuthenticated;
-      debugPrint('🔒 Session restore: serverSignedIn=$serverSaysSignedIn, savedUser=$savedUsername → '
+      debugLog('Session restore: serverSignedIn=$serverSaysSignedIn, savedUser=$savedUsername → '
           'authenticated=$_isAuthenticated, expired=$_sessionExpired, unverified=$_sessionUnverified');
 
       if (_isAuthenticated) {
@@ -363,9 +364,10 @@ class TrainlogProvider extends ChangeNotifier {
               settings?.setUsername(apiName);
             }
           } catch (e) {
-            debugPrint('⚠️ fetchUsernameViaApi failed: $e');
+            debugLog('fetchUsernameViaApi failed: $e', level: LogLevel.warning);
           }
         }
+
         // Not needed for the first screen: operator logos fall back to a
         // placeholder until this completes.
         if (_username != null && !_sessionExpired) unawaited(reloadOperatorList());
@@ -385,7 +387,7 @@ class TrainlogProvider extends ChangeNotifier {
   Future<bool> revalidateSession() async {
     if (!_sessionUnverified || _revalidating) return false;
     _revalidating = true;
-    debugPrint('🔒 Revalidating unverified session on foreground');
+    debugLog('Revalidating unverified session on foreground');
     try {
       final ok = await _auth
           .checkAuthenticated()
@@ -402,7 +404,7 @@ class TrainlogProvider extends ChangeNotifier {
       }
       return false;
     } catch (e) {
-      debugPrint('⚠️ Session revalidation failed, will retry: $e');
+      debugLog('Session revalidation failed, will retry: $e', level: LogLevel.warning);
       return false;
     } finally {
       _revalidating = false;
@@ -418,7 +420,7 @@ class TrainlogProvider extends ChangeNotifier {
     try {
       final res = await _auth.login(username: username, password: password);
       if (!res.success) return ReLoginFailure.credentials;
-      debugPrint('🔒 reLogin: success');
+      debugLog('reLogin: success');
       _session = res;
       _sessionExpired = false;
       _sessionUnverified = false;
@@ -427,7 +429,7 @@ class TrainlogProvider extends ChangeNotifier {
       unawaited(reloadOperatorList());
       return null;
     } catch (e) {
-      debugPrint('⚠️ reLogin failed: $e');
+      debugLog('reLogin failed: $e', level: LogLevel.warning);
       return ReLoginFailure.network;
     }
   }
@@ -460,7 +462,7 @@ class TrainlogProvider extends ChangeNotifier {
       notifyListeners();
     } catch (e) {
       _operatorLogosLastFailure = DateTime.now();
-      debugPrint('⚠️ fetchAllOperatorLogosUrl failed: $e');
+      debugLog('fetchAllOperatorLogosUrl failed: $e', level: LogLevel.warning);
     }
   }
 
@@ -796,7 +798,7 @@ class TrainlogProvider extends ChangeNotifier {
       password: password,
       confirmUsername: confirmUsername,
     );
-    debugPrint('🗑️ deleteAccount result: $result');
+    debugLog('deleteAccount result: $result');
     if (result == DeleteAccountResult.deleted) {
       await logout(settings, trips);
     }

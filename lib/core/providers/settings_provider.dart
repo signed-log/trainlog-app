@@ -13,6 +13,7 @@ import 'package:trainlog_app/core/providers/trainlog_provider.dart';
 import 'package:trainlog_app/core/providers/trips_provider.dart';
 import 'package:trainlog_app/core/services/debug_log_service.dart';
 import 'package:trainlog_app/core/services/geo_permission_service.dart';
+import 'package:trainlog_app/utils/debug_log.dart';
 import 'package:trainlog_app/utils/map_color_palette.dart';
 
 enum PathDisplayOrder {
@@ -183,7 +184,7 @@ class SettingsProvider with ChangeNotifier {
       try {
         load(prefs);
       } catch (e) {
-        debugPrint('⚠️ SettingsProvider: a value failed to load, keeping default: $e');
+        debugLog('SettingsProvider: a value failed to load, keeping default: $e', level: LogLevel.warning);
       }
     }
 

@@ -12,6 +12,7 @@ import 'dart:convert';
 import 'package:country_picker/country_picker.dart';
 import 'package:flutter/foundation.dart';
 import 'package:trainlog_app/utils/date_utils.dart';
+import 'package:trainlog_app/utils/debug_log.dart';
 import 'package:trainlog_app/core/data/models/trips_filter.dart';
 
 // TripsTable defined lower
@@ -103,7 +104,7 @@ DerivedLists _deriveAllListsFromRows(List<Map<String, Object?>> rows) {
         final json = jsonDecode(decoded);
         if (json is Map) countrySet.addAll(json.keys.cast<String>());
       } catch (_) {
-        debugPrint('⚠️ Failed to decode country JSON: $decoded');
+        debugLog('Failed to decode country JSON: $decoded', level: LogLevel.warning);
       }
     }
   }
@@ -575,7 +576,7 @@ class TripsRepository {
         final Map<String, dynamic> json = jsonDecode(decoded);
         countryCodes.addAll(json.keys);
       } catch (e) {
-        debugPrint('⚠️ Failed to decode country JSON: $decoded');
+        debugLog('Failed to decode country JSON: $decoded', level: LogLevel.warning);
       }
     }
 
@@ -867,7 +868,7 @@ class TripsRepository {
         final Map<String, dynamic> json = jsonDecode(decoded);
         return json.keys.toList(); // country codes like "JP","FR"
       } catch (e) {
-        debugPrint('⚠️ Failed to decode country JSON: $raw ($e)');
+        debugLog('Failed to decode country JSON: $raw ($e)', level: LogLevel.warning);
         return const [];
       }
     }
@@ -934,7 +935,7 @@ class TripsRepository {
         final Map<String, dynamic> json = jsonDecode(decoded);
         return json.keys.toList();
       } catch (e) {
-        debugPrint('⚠️ Failed to decode country JSON: $raw ($e)');
+        debugLog('Failed to decode country JSON: $raw ($e)', level: LogLevel.warning);
         return const [];
       }
     }
@@ -984,7 +985,7 @@ class TripsRepository {
       );
     }
     await batch.commit(noResult: true);
-    debugPrint('🗄️ Inserted ${trips.length} trip(s) into DB');
+    debugLog('Inserted ${trips.length} trip(s) into DB');
   }
 
   /// Merges incremental trip updates from `getTripsPaths`.
@@ -1023,7 +1024,7 @@ class TripsRepository {
         );
       }
     }
-    debugPrint('🗄️ Merged ${updates.length} incremental trip update(s)');
+    debugLog('Merged ${updates.length} incremental trip update(s)');
   }
 
   /// Maps the payload's raw keys to the DB columns to overwrite. The `uid`
@@ -1080,7 +1081,7 @@ class TripsRepository {
 
   Future<void> clearAllTrips() async {
     await _db.delete(TripsTable.tableName);
-    debugPrint('🗄️ Cleared all trips from DB');
+    debugLog('Cleared all trips from DB');
   }
 
   Future<void> deleteTripById(String uid) async {
@@ -1088,9 +1089,9 @@ class TripsRepository {
   }
 
   static Future<List<Trips>> parseCsv(String csvContent) async {
-    debugPrint('🧪 Inside isolate: parsing CSV...');
+    debugLog('Inside isolate: parsing CSV...');
     final rows = const CsvDecoder(dynamicTyping: false).convert(csvContent);
-    debugPrint('📊 Parsed ${rows.length} rows');
+    debugLog('Parsed ${rows.length} rows');
 
     final header = rows.first.map((e) => e.toString().trim()).toList();
     final dataRows = rows.skip(1);
@@ -1109,12 +1110,12 @@ class TripsRepository {
         final trip = Trips.fromJson(map);
         trips.add(trip);
       } catch (e, stack) {
-        debugPrint('❌ Error parsing row $r: $e');
-        debugPrint('🧵 Stack: $stack');
-        debugPrint('🔎 Row data: $map');
+        debugLog('Error parsing row $r: $e', level: LogLevel.error);
+        debugLog('Stack: $stack');
+        debugLog('Row data: $map');
       }
 
-      if (r % 100 == 0) debugPrint('➡️ Parsed $r trips');
+      if (r % 100 == 0) debugLog('Parsed $r trips');
     }
 
     return trips;

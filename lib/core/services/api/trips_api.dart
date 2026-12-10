@@ -5,6 +5,7 @@ import 'package:trainlog_app/core/data/models/trips.dart';
 import 'package:trainlog_app/core/services/api/session_expiry.dart';
 import 'package:trainlog_app/core/services/api/trainlog_http_client.dart';
 import 'package:trainlog_app/utils/date_utils.dart';
+import 'package:trainlog_app/utils/debug_log.dart';
 
 enum EditCopy { edit, copy }
 
@@ -138,7 +139,7 @@ class TripsApi {
 
   Future<String> fetchAllTripsData(String username) async {
     final path = '/u/$username/export';
-    debugPrint('🚀 TripsApi: fetching full export for $username');
+    debugLog('TripsApi: fetching full export for $username');
     try {
       final res = await _client.safeGet<String>(
         path,
@@ -243,7 +244,7 @@ class TripsApi {
             hasPath: path != null,
           ));
         } catch (e) {
-          debugPrint('⚠️ Skipping trip that failed to parse: $e');
+          debugLog('Skipping trip that failed to parse: $e', level: LogLevel.warning);
           debugPrint('   raw trip: $tripData');
         }
       }
@@ -300,7 +301,7 @@ class TripsApi {
 
     final code = r.statusCode ?? 0;
     final ok = code >= 200 && code < 300;
-    debugPrint('🗑️ deleteTrips($tripIds) → $code (ok=$ok)');
+    debugLog('deleteTrips($tripIds) → $code (ok=$ok)');
 
     if (!ok) {
       debugPrint('deleteTrips failed: $code ${r.statusMessage}');
@@ -624,7 +625,7 @@ class TripsApi {
     }
 
     final path = '/u/$username/toType/${newType.name}/${tripIds.join(',')}';
-    debugPrint('🔁 changeTripType: ${tripIds.length} trip(s) → $newType');
+    debugLog('changeTripType: ${tripIds.length} trip(s) → $newType');
     final res = await _client.safeGet<Map<String, dynamic>>(path);
     final data = res.data;
     if (data == null) throw Exception('No data in response');

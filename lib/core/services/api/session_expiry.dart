@@ -1,7 +1,7 @@
 import 'dart:async';
 
 import 'package:dio/dio.dart';
-import 'package:flutter/foundation.dart';
+import 'package:trainlog_app/utils/debug_log.dart';
 
 /// Thrown (wrapped in a [DioException]) when the server answers a request by
 /// sending the user to the login page: the session cookie has expired.
@@ -72,7 +72,7 @@ class SessionExpiryInterceptor extends Interceptor {
   DioException _expired(Response response) {
     final options = response.requestOptions;
     final background = options.extra[_backgroundExtraKey] == true;
-    debugPrint('🛑 Session expired detected (${options.uri}, background=$background)');
+    debugLog('Session expired detected (${options.uri}, background=$background)', level: LogLevel.error);
     onSessionExpired(background: background);
     return DioException(
       requestOptions: options,
