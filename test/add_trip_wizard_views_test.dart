@@ -10,6 +10,8 @@ import 'package:trainlog_app/core/data/models/trips.dart';
 import 'package:trainlog_app/core/providers/settings_provider.dart';
 import 'package:trainlog_app/core/providers/trainlog_provider.dart';
 import 'package:trainlog_app/core/providers/trips_provider.dart';
+
+import 'fake_vector_tile_style_service.dart';
 import 'package:trainlog_app/core/services/api/trainlog_http_client.dart';
 import 'package:trainlog_app/features/trips_add/add_trip_wizard_controller.dart';
 import 'package:trainlog_app/features/trips_add/cupertino/add_trip_wizard_cupertino_view.dart';
@@ -71,6 +73,7 @@ Future<void> _pump(
         ChangeNotifierProvider<AddTripWizardController>.value(
           value: _controller,
         ),
+        Provider.value(value: fakeVectorTileStyleService()),
       ],
       child: MaterialApp(
         theme: AppTheme.light,

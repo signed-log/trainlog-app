@@ -6,7 +6,7 @@ import 'package:trainlog_app/ui/cupertino/app_grouped_list.dart';
 import 'package:trainlog_app/ui/cupertino/glass_filter_parts.dart';
 import 'package:trainlog_app/ui/cupertino/liquid_glass.dart';
 import 'package:trainlog_app/ui/tokens/app_theme.dart';
-import 'package:trainlog_app/widgets/osm_mark.dart';
+import 'package:trainlog_app/features/map/vector_tiles/vector_tile_backdrop.dart';
 
 /// A point placed by hand: its name and position.
 typedef PlacedPoint = ({String name, double lat, double long});
@@ -113,11 +113,7 @@ class _GlassMapPickerState extends State<_GlassMapPicker> {
                     setState(() => _centre = camera.center),
               ),
               children: [
-                TileLayer(
-                  urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-                  userAgentPackageName: 'me.trainlog.app',
-                  errorTileCallback: (tile, error, stackTrace) {},
-                ),
+                const VectorTileBackdrop(),
               ],
             ),
           ),
@@ -246,15 +242,7 @@ class _GlassMapPickerState extends State<_GlassMapPicker> {
               ),
             ),
           ),
-          Positioned(
-            right: 10,
-            top: media.padding.top + 60,
-            child: const OsmMark(
-              isCompact: true,
-              alignment: Alignment.topRight,
-            ),
-          ),
-        ],
+          ],
       ),
     );
   }

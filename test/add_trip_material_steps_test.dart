@@ -11,6 +11,8 @@ import 'package:latlong2/latlong.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:trainlog_app/app/app_globals.dart';
+
+import 'fake_vector_tile_style_service.dart';
 import 'package:trainlog_app/core/data/controllers/trainlog_web_controller.dart';
 import 'package:trainlog_app/core/data/models/trip_form_model.dart';
 import 'package:trainlog_app/core/data/models/trip_visibility.dart';
@@ -109,6 +111,7 @@ Future<void> _pump(
         ChangeNotifierProvider<TripFormModel>.value(value: _model),
         ChangeNotifierProvider(create: (_) => TripsProvider()),
         ChangeNotifierProvider<AddTripWizardController>.value(value: wizard),
+        Provider.value(value: fakeVectorTileStyleService()),
       ],
       child: MaterialApp(
         theme: AppTheme.light,

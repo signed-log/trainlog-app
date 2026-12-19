@@ -2,6 +2,8 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
+import 'package:flutter_map_vector_tiles/flutter_map_vector_tiles.dart'
+    as vt;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:provider/provider.dart';
@@ -9,6 +11,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:trainlog_app/core/data/models/location_search_result.dart';
 import 'package:trainlog_app/core/providers/polyline_provider.dart';
 import 'package:trainlog_app/core/providers/settings_provider.dart';
+import 'package:trainlog_app/features/map/vector_tiles/vector_tile_style.dart';
+import 'package:trainlog_app/features/map/vector_tiles/vector_tile_style_service.dart';
 import 'package:trainlog_app/features/map/cupertino/map_controls_cupertino.dart';
 import 'package:trainlog_app/features/map/cupertino/map_cupertino_view.dart';
 import 'package:trainlog_app/features/map/cupertino/map_search_cupertino.dart';
@@ -23,8 +27,8 @@ import 'package:trainlog_app/l10n/app_localizations.dart';
 import 'package:trainlog_app/ui/design.dart';
 import 'package:trainlog_app/ui/tokens/app_theme.dart';
 import 'package:trainlog_app/utils/platform_utils.dart';
-import 'package:trainlog_app/widgets/cupertino/osm_mark_cupertino.dart';
-import 'package:trainlog_app/widgets/material/osm_mark_material.dart';
+
+import 'fake_vector_tile_style_service.dart';
 
 class _GrantedLocation implements MapLocationSource {
   @override
@@ -82,6 +86,7 @@ void main() {
         providers: [
           ChangeNotifierProvider.value(value: settings),
           ChangeNotifierProvider<PolylineProvider>.value(value: polylines),
+          Provider.value(value: fakeVectorTileStyleService()),
         ],
         child: MaterialApp(
           theme: AppTheme.light,
@@ -114,7 +119,11 @@ void main() {
   });
   late MapPageActions actions;
 
-  Future<MapPageController> pump(WidgetTester t, DesignLanguage design) async {
+  Future<MapPageController> pump(
+    WidgetTester t,
+    DesignLanguage design, {
+    VectorTileStyleService? styleService,
+  }) async {
     AppPlatform.debugDesignOverride = design;
     late SettingsProvider settings;
     await t.runAsync(() async {
@@ -139,6 +148,7 @@ void main() {
           ChangeNotifierProvider.value(value: settings),
           ChangeNotifierProvider(create: (_) => PolylineProvider()),
           ChangeNotifierProvider.value(value: controller),
+          Provider.value(value: styleService ?? fakeVectorTileStyleService()),
         ],
         child: MaterialApp(
           theme: AppTheme.light,
@@ -183,10 +193,9 @@ void main() {
         find.byType(CupertinoMapSearchFilterGroup),
         isMaterial ? findsNothing : findsOneWidget,
       );
-      expect(
-        find.byType(isMaterial ? MaterialOsmMark : CupertinoOsmMark),
-        findsOneWidget,
-      );
+      // The vector tile credit renders through flutter_map's native
+      // attribution layer, not a custom OSM mark.
+      expect(find.textContaining('OpenFreeMap'), findsOneWidget);
       expect(find.byType(pill), findsNothing);
     });
 
@@ -261,4 +270,83 @@ void main() {
       expect(find.byTooltip('Point north'), findsOneWidget);
     });
   }
+
+  testWidgets('the map mounts a vector tile layer, network-free', (t) async {
+    await pump(t, DesignLanguage.material);
+    // The fake style service renders a real VectorTileLayer that paints
+    // nothing, without ever hitting the network.
+    expect(find.byType(vt.VectorTileLayer), findsOneWidget);
+  });
+
+  testWidgets('a dark map theme loads the dark style', (t) async {
+    AppPlatform.debugDesignOverride = DesignLanguage.material;
+    late SettingsProvider settings;
+    await t.runAsync(() async {
+      SharedPreferences.setMockInitialValues({});
+      settings = SettingsProvider();
+      await settings.ready;
+    });
+    final urls = <String>[];
+    final service = VectorTileStyleService(reader: (uri) async {
+      urls.add(uri);
+      return emptyVectorStyle();
+    });
+
+    final controller = MapPageController(
+      location: _GrantedLocation(),
+      search: (q) async => [],
+      searchDebounce: Duration.zero,
+    );
+    final localActions = MapPageActions(
+      mapController: MapController(),
+      rotation: ValueNotifier(0),
+      openFilter: () {},
+      resetOrientation: () {},
+    );
+    await t.pumpWidget(
+      MultiProvider(
+        providers: [
+          ChangeNotifierProvider.value(value: settings),
+          ChangeNotifierProvider(create: (_) => PolylineProvider()),
+          ChangeNotifierProvider.value(value: controller),
+          Provider.value(value: service),
+        ],
+        child: MaterialApp(
+          theme: AppTheme.light,
+          locale: const Locale('en'),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Scaffold(
+            body: MapMaterialView(actions: localActions),
+          ),
+        ),
+      ),
+    );
+    await t.pump();
+    expect(urls, [kVtLightStyleUrl]);
+
+    settings.setMapTheme(ThemeMode.dark);
+    await t.pump();
+    await t.pump();
+    expect(urls, contains(kVtDarkStyleUrl));
+  });
+
+  testWidgets('markers and polyline overlays render above the vector layer', (
+    t,
+  ) async {
+    final controller = await pump(t, DesignLanguage.material);
+
+    // A known position (via the location source) and a searched place.
+    await t.runAsync(controller.start);
+    controller.choosePlace(_kyoto);
+    await t.pump();
+    await t.pump();
+
+    expect(find.byType(vt.VectorTileLayer), findsOneWidget);
+    expect(controller.searchedPlace, _kyoto);
+    await t.pump(const Duration(milliseconds: 50));
+    // Markers (the user-position marker and the searched-place pin) still
+    // render above the vector tile layer.
+    expect(find.byType(MarkerLayer), findsWidgets);
+  });
 }

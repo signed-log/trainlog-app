@@ -2,7 +2,7 @@ import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart' show Theme;
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
-import 'package:trainlog_app/widgets/osm_mark.dart';
+import 'package:trainlog_app/features/map/vector_tiles/vector_tile_backdrop.dart';
 import 'package:trainlog_app/widgets/trip_form/trip_form_tiles.dart';
 
 /// iOS route step: one map for both ends, framing the departure and the
@@ -64,11 +64,7 @@ class RouteOverviewMap extends StatelessWidget {
           ),
         ),
         children: [
-          TileLayer(
-            urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-            userAgentPackageName: 'me.trainlog.app',
-            errorTileCallback: (tile, error, stackTrace) {},
-          ),
+          const VectorTileBackdrop(),
           if (points.length == 2)
             PolylineLayer(
               polylines: [
@@ -103,13 +99,7 @@ class RouteOverviewMap extends StatelessWidget {
     }
     return SizedBox(
       height: height,
-      child: Stack(
-        children: [
-          Positioned.fill(child: content),
-          if (points.isNotEmpty)
-            const OsmMark(isCompact: true, alignment: Alignment.bottomRight),
-        ],
-      ),
+      child: content,
     );
   }
 }

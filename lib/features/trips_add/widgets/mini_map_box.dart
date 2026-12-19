@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
-import 'package:trainlog_app/widgets/osm_mark.dart';
+import 'package:trainlog_app/features/map/vector_tiles/vector_tile_backdrop.dart';
 
 // ---------------------------------------------------------------------------
 // MINI MAP BOX (WITH OPTIONAL MOVABLE COORDINATES + FULLSCREEN)
@@ -148,11 +148,6 @@ class _MiniMapBoxState extends State<MiniMapBox> {
             ),
           ),
         ),
-
-        const OsmMark(
-          isCompact: true,
-          alignment: Alignment.bottomRight,
-        ),
       ],
     );
   }
@@ -184,11 +179,7 @@ class _MiniMapBoxState extends State<MiniMapBox> {
         interactionOptions: const InteractionOptions(flags: InteractiveFlag.pinchZoom),
       ),
       children: [
-        TileLayer(
-          urlTemplate: "https://tile.openstreetmap.org/{z}/{x}/{y}.png",
-          userAgentPackageName: 'me.trainlog.app',
-          errorTileCallback: (tile, error, stackTrace) {},
-        ),
+        const VectorTileBackdrop(),
 
         // Normal pin only when not movable
         if (!widget.isCoordinateMovable)
@@ -295,12 +286,7 @@ class _FullscreenMapOverlayState extends State<FullscreenMapOverlay> {
               interactionOptions: const InteractionOptions(flags: InteractiveFlag.all),
             ),
             children: [
-              TileLayer(
-                urlTemplate:
-                    "https://tile.openstreetmap.org/{z}/{x}/{y}.png",
-                userAgentPackageName: 'me.trainlog.app',
-                errorTileCallback: (tile, error, stackTrace) {},
-              ),
+              const VectorTileBackdrop(),
 
               if (!widget.isCoordinateMovable)
                 MarkerLayer(markers: [
@@ -328,11 +314,6 @@ class _FullscreenMapOverlayState extends State<FullscreenMapOverlay> {
                 ),
               ),
             ),
-
-          const OsmMark(
-            isCompact: false,
-            alignment: Alignment.bottomRight,
-          ),
 
           // Exit fullscreen
           Positioned(

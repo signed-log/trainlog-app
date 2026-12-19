@@ -5,15 +5,17 @@ import 'package:trainlog_app/core/providers/settings_provider.dart';
 import 'package:trainlog_app/core/providers/trips_provider.dart';
 import 'package:trainlog_app/features/map/map_marker.dart';
 import 'package:trainlog_app/features/map/map_page_controller.dart';
+import 'package:trainlog_app/features/map/vector_tiles/vector_tile_backdrop.dart';
 import 'package:trainlog_app/features/trips/detail_sheet/show_trip_details_sheet.dart';
 import 'package:trainlog_app/ui/adaptive/map_theme.dart';
 import 'package:trainlog_app/ui/tokens/app_colors.dart';
 import 'package:trainlog_app/widgets/rendered_polyline_layer.dart';
 import 'package:trainlog_app/widgets/trip_direction_chevron_layer.dart';
 
-/// The map of the map page, the same in both designs: OpenStreetMap tiles
-/// (inverted in dark map theme), the trips (tap one for its details), their
-/// direction, the user's position and the pin of the searched place.
+/// The map of the map page, the same in both designs: MapLibre-style vector
+/// tiles (a native dark style in dark map theme), the trips (tap one for its
+/// details), their direction, the user's position and the pin of the searched
+/// place.
 class MapCanvas extends StatelessWidget {
   const MapCanvas({
     super.key,
@@ -78,14 +80,7 @@ class MapCanvas extends StatelessWidget {
         onMapEvent: (event) => rotation.value = event.camera.rotation,
       ),
       children: [
-        TileLayer(
-          urlTemplate: "https://tile.openstreetmap.org/{z}/{x}/{y}.png",
-          userAgentPackageName: 'me.trainlog.app',
-          errorTileCallback: (tile, error, stackTrace) {},
-          // OSM only serves light tiles: the "Map theme" setting's dark
-          // mode inverts them (flutter_map's built-in dark filter).
-          tileBuilder: darkMap ? darkModeTileBuilder : null,
-        ),
+        const VectorTileBackdrop(),
         RenderedPolylineLayer(
           onTripTap: (tripId) async {
             final repo = context.read<TripsProvider>().repository;

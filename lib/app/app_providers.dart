@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import 'package:trainlog_app/app/app_root.dart';
 import 'package:trainlog_app/core/providers/polyline_provider.dart';
 import 'package:trainlog_app/core/providers/settings_provider.dart';
+import 'package:trainlog_app/features/map/vector_tiles/vector_tile_style_service.dart';
 import 'package:trainlog_app/core/providers/trainlog_provider.dart';
 import 'package:trainlog_app/core/providers/trips_provider.dart';
 import 'package:trainlog_app/core/services/flag_cache.dart';
@@ -35,6 +36,14 @@ class AppProviders extends StatelessWidget {
         Provider<FlagCache>(
           create: (ctx) =>
               FlagCache(ctx.read<TrainlogProvider>().fetchFlagSvg),
+        ),
+
+        // The MapLibre-style vector tile styles are fetched once per theme and
+        // shared by every map surface. App-lifetime: disposed by Provider on
+        // teardown, never by an individual map.
+        Provider<VectorTileStyleService>(
+          create: (ctx) => VectorTileStyleService(),
+          dispose: (_, service) => service.dispose(),
         ),
 
         ChangeNotifierProxyProvider2<TrainlogProvider, SettingsProvider, TripsProvider>(

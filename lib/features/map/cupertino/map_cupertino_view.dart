@@ -6,7 +6,6 @@ import 'package:trainlog_app/features/map/map_page.dart';
 import 'package:trainlog_app/features/map/map_page_controller.dart';
 import 'package:trainlog_app/features/map/widgets/map_canvas.dart';
 import 'package:trainlog_app/features/map/widgets/map_controls.dart';
-import 'package:trainlog_app/widgets/osm_mark.dart';
 
 /// Map page, iOS: the map with the OSM credit (glass capsule), the glass
 /// "locked on position" pill, the search and filter glass capsule with the
@@ -27,11 +26,6 @@ class MapCupertinoView extends StatelessWidget {
         MapCanvas(
           mapController: actions.mapController,
           rotation: actions.rotation,
-        ),
-
-        // The map runs under the status bar, so keep the credit below it.
-        const SafeArea(
-          child: OsmMark(isCompact: false, alignment: Alignment.topLeft),
         ),
 
         if (controller.following && !searching)
